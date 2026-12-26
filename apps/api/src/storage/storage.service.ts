@@ -1,9 +1,15 @@
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
-import { Injectable, InternalServerErrorException } from "@nestjs/common";
+import {
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from "@nestjs/common";
+import { Readable } from "stream";
 
 @Injectable()
 export class StorageService {
@@ -26,6 +32,29 @@ export class StorageService {
     );
 
     return `${this.publicBaseUrl()}/${input.key}`;
+  }
+
+  async getObject(url: string) {
+    const key = this.keyFromUrl(url);
+    if (!key) {
+      return null;
+    }
+
+    const result = await this.s3().send(
+      new GetObjectCommand({
+        Bucket: this.bucket(),
+        Key: key,
+      }),
+    );
+    if (!result.Body) {
+      throw new NotFoundException("File not found");
+    }
+
+    return {
+      body: result.Body as Readable,
+      contentType: result.ContentType || "application/octet-stream",
+      contentLength: result.ContentLength,
+    };
   }
 
   async deleteByUrl(url: string) {

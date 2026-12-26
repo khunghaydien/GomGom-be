@@ -169,6 +169,32 @@ export class ProjectDocumentsService {
     return { id };
   }
 
+  async download(id: string) {
+    const document = await this.getDocument(id);
+    const stored = await this.storage.getObject(document.fileUrl);
+    if (stored) {
+      return {
+        filename: this.downloadFilename(document.name, document.fileUrl),
+        contentType: stored.contentType,
+        contentLength: stored.contentLength,
+        body: stored.body,
+      };
+    }
+
+    const response = await fetch(document.fileUrl);
+    if (!response.ok || !response.body) {
+      throw new NotFoundException("File not found");
+    }
+
+    return {
+      filename: this.downloadFilename(document.name, document.fileUrl),
+      contentType:
+        response.headers.get("content-type") || "application/octet-stream",
+      contentLength: Number(response.headers.get("content-length")) || undefined,
+      body: response.body,
+    };
+  }
+
   private toItem(document: ProjectDocument) {
     return {
       id: document.id,
@@ -212,6 +238,20 @@ export class ProjectDocumentsService {
     } catch {
       throw new BadRequestException("Link không hợp lệ");
     }
+  }
+
+  private downloadFilename(name: string, fileUrl: string) {
+    let extension = "";
+    try {
+      extension = extname(new URL(fileUrl).pathname).toLowerCase();
+    } catch {
+      extension = "";
+    }
+    const safeName = name.replace(/[\\/:*?"<>|]+/g, "_").trim() || "tai-lieu";
+    if (extension && !safeName.toLowerCase().endsWith(extension)) {
+      return `${safeName}${extension}`;
+    }
+    return safeName;
   }
 
   private nameFromLink(value: string) {

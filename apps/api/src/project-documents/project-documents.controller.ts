@@ -8,9 +8,11 @@ import {
   Patch,
   Post,
   Query,
+  StreamableFile,
   UploadedFile,
   UseInterceptors,
 } from "@nestjs/common";
+import { Readable } from "stream";
 import { fileInterceptor, UploadFile } from "@app/core";
 import { Employee } from "@app/database";
 import { CurrentEmployee, ProjectOwner, RequireEmployee } from "../auth";
@@ -41,6 +43,33 @@ export class ProjectDocumentsController {
   @Get()
   findAll(@Query() query: QueryProjectDocumentDto) {
     return this.projectDocumentsService.findAll(query);
+  }
+
+  @Get(":id/download")
+  @RequireEmployee()
+  download(@Param("id", ParseUUIDPipe) id: string) {
+    return this.streamFile(id, true);
+  }
+
+  @Get(":id/file")
+  @RequireEmployee()
+  preview(@Param("id", ParseUUIDPipe) id: string) {
+    return this.streamFile(id, false);
+  }
+
+  private async streamFile(id: string, download: boolean) {
+    const file = await this.projectDocumentsService.download(id);
+    const stream =
+      file.body instanceof Readable
+        ? file.body
+        : Readable.fromWeb(file.body as never);
+    const fallback = file.filename.replace(/[^\x20-\x7E]+/g, "_").replace(/"/g, "");
+    const dispositionType = download ? "attachment" : "inline";
+    return new StreamableFile(stream, {
+      type: file.contentType,
+      length: file.contentLength,
+      disposition: `${dispositionType}; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
+    });
   }
 
   @Get(":id")
