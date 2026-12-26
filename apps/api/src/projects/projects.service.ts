@@ -128,7 +128,8 @@ export class ProjectsService {
   async findAll(query: QueryProjectDto) {
     const qb = this.projects
       .createQueryBuilder("project")
-      .orderBy("project.createdAt", "DESC");
+      .orderBy("project.updatedAt", "DESC")
+      .addOrderBy("project.createdAt", "DESC");
     applySearch(
       qb,
       query.search,
@@ -408,7 +409,7 @@ export class ProjectsService {
     const documents = await this.documents.find({
       where: { projectId },
       relations: { uploadedBy: { user: true } },
-      order: { uploadedAt: "DESC" },
+      order: { updatedAt: "DESC", uploadedAt: "DESC" },
     });
     return documents.map((document) => ({
       id: document.id,

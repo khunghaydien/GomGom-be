@@ -94,7 +94,8 @@ export class ProjectDocumentsService {
       .leftJoinAndSelect("document.project", "project")
       .leftJoinAndSelect("document.uploadedBy", "uploadedBy")
       .leftJoinAndSelect("uploadedBy.user", "user")
-      .orderBy("document.uploadedAt", "DESC");
+      .orderBy("document.updatedAt", "DESC")
+      .addOrderBy("document.uploadedAt", "DESC");
 
     applyEq(qb, "document.project_id", "projectId", query.projectId);
     applyEq(qb, "document.uploaded_by", "uploadedById", query.uploadedById);
