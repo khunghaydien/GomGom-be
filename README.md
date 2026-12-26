@@ -1,1 +1,1 @@
-# GomGom-be
+# GomGom
